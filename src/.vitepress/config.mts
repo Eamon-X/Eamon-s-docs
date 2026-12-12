@@ -24,7 +24,13 @@ export default defineConfig({
           { text: "MySQL", link: "database/MySQL" },
         ],
       },
-      { text: "AI", items: [{ text: "龙虾研习室", link: "AI/ClawLab/index" }] },
+      {
+        text: "AI",
+        items: [
+          { text: "龙虾研习室", link: "AI/ClawLab/index" },
+          { text: "知乎", link: "AI/zhihu/index" },
+        ],
+      },
     ],
 
     // sidebar: [
