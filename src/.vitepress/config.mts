@@ -15,6 +15,7 @@ export default defineConfig({
         items: [
           { text: "Node.js", link: "backEnd/NodeJs" },
           { text: "Golang", link: "backEnd/Golang" },
+          { text: "Python", link: "backEnd/Python" },
         ],
       },
       {
@@ -46,6 +47,7 @@ export default defineConfig({
       // 路由
       "/backEnd/NodeJs": genSidebar("/backEnd/NodeJs"),
       "/backEnd/Golang": genSidebar("/backEnd/Golang"),
+      "/backEnd/Python": genSidebar("/backEnd/Python"),
       "/AI/ClawLab/tutorial": genSidebar("/AI/ClawLab/tutorial"),
       "/database/MongoDB": genSidebar("/database/MongoDB"),
       "/database/MySQL": genSidebar("/database/MySQL"),
