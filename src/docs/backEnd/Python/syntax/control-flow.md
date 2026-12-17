@@ -18,6 +18,10 @@ elif score >= 60:
     print("及格")
 else:
     print("不及格")
+
+# 比较：支持链式写法
+if 1 < age <= 100:
+    print("年龄在 1-100 之间")   # 等价于 1 < age and age <= 100
 ```
 
 Python 没有 `switch`，多分支用 `elif` 或 `match`。`else` 不是必需的，且**必须有冒号**。
@@ -45,22 +49,58 @@ def handle(cmd):
             print("未知命令")
 ```
 
+#### 和其他语言 switch 的区别
+
+外形像 switch，但内核完全不同：
+
+| | C/Java 的 switch | Python 的 match/case |
+| --- | --- | --- |
+| 匹配方式 | **值相等比较**（`x == 常量`） | **结构模式匹配**（匹配形状 + 解构） |
+| 能解构数据吗 | 不能 | 能，匹配列表/字典/类并提取内部值 |
+| 能按类型匹配吗 | 不能 | `case int():` 可以 |
+| 命中后行为 | **默认贯穿**，要 `break` 才停 | **只命中第一个**，自动停止，无需 break |
+| 加额外条件 | 不行 | 可加 `if` 守卫 |
+| case 后必须是常量吗 | 是（编译期常量） | 可以是变量、表达式 |
+
+一句话：**switch 只能问「是不是这个值」，match 能问「是不是这个结构，并把里面的东西取出来」。**
+
+```python
+match data:
+    case [name, age]:                      # 解构：必须两个元素，分别取出
+        print(f"{name}, {age}")
+    case [first, *rest]:                   # 第一个 + 剩余（任意多个）
+        print(f"头:{first}, 尾:{rest}")
+    case {"name": n, "age": a} if a > 18:  # 匹配字典 + 条件守卫
+        print(f"{n} 成年了")
+    case int():                            # 按类型匹配
+        print("是个整数")
+    case _:                                # 都不命中时的兜底
+        print("不认识的数据")
+```
+
+> ⚠️ 没有 fall-through：命中某个 `case` 后**自动停止**，不会像 C switch 那样往下贯穿，所以不用写 `break`。Python 的 match 更像一串 `if/elif/else`，只是借了 switch 的外形。
+
 ## for 循环：遍历一切可迭代对象
 
 Python 的 `for` 是 `for ... in 可迭代对象`，没有 C 风格的 `for(i=0;i<n;i++)`：
 
 ```python
+for 变量名 in 可迭代对象:
+    # 对每个变量做一些事情
+```
+
+```python
 fruits = ["apple", "banana", "cherry"]
 
 for f in fruits:
-    print(f)
+    print(f)                 # => apple, banana, cherry
 
 # 需要下标时用 enumerate，别用 range(len(...))
 for i, f in enumerate(fruits):
-    print(i, f)
+    print(i, f)             # => 0 apple, 1 banana, 2 cherry
 
 for i, f in enumerate(fruits, start=1):   # 下标从 1 开始
-    print(i, f)
+    print(i, f)             # => 1 apple, 2 banana, 3 cherry
 
 # 遍历字典
 for key, value in user.items():
@@ -76,6 +116,35 @@ for i in range(5):        # 0,1,2,3,4
 range(2, 10, 2)           # 2,4,6,8（左闭右开，步长 2）
 range(5, 0, -1)           # 5,4,3,2,1 倒序
 ```
+
+### range：生成整数序列
+
+`range` 是内置的**整数序列生成器**，最常配合 `for` 做固定次数循环或按数字遍历。它是惰性的不可变序列，不会一次性生成全部数字，所以 `range(1000000)` 也不占内存。
+
+三种调用方式：
+
+| 写法 | 参数 | 产生的序列 |
+| --- | --- | --- |
+| `range(stop)` | 只给终点 | `0 ~ stop-1` |
+| `range(start, stop)` | 起点、终点 | `start ~ stop-1` |
+| `range(start, stop, step)` | 加步长 | `start, start+step, ...`（不超过 stop） |
+
+```python
+range(5)              # => 0,1,2,3,4        （默认从 0 开始，步长 1）
+range(2, 6)           # => 2,3,4,5          （左闭右开，不含 6）
+range(2, 10, 2)       # => 2,4,6,8          （步长 2）
+range(5, 0, -1)       # => 5,4,3,2,1        （负步长 = 倒序）
+
+# range 本身不是列表，直接打印看不到内容
+range(5)              # => range(0, 5)
+list(range(5))        # => [0, 1, 2, 3, 4]   要 list() 才展开
+
+# 倒序方向要对，没有 step 就走不下去
+range(5, 0)           # => 空（默认 +1，但 5 > 0，生成不了）
+range(5, 0, -1)       # => 5,4,3,2,1        必须给负步长
+```
+
+> `step` 不能为 0，否则抛 `ValueError`。
 
 ## while 循环
 

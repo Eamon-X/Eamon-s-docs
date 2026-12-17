@@ -252,17 +252,80 @@ print(f"和是 {a + b}")
 7 % 2      # => 1     取余
 2 ** 10    # => 1024  幂运算
 
-# 比较：支持链式写法
-1 < age <= 100        # 等价于 1 < age and age <= 100
-
-# 逻辑：and / or / not，短路求值
-if user and user.is_active:   # user 为 None 时不会继续求值
-
 # 成员与身份
 "a" in "abc"    # => True
 "id" in user    # 判断字典键
 x is None       # 判断是否同一个对象（None 判断只用 is）
 ```
+
+### 链式比较（数学式写法）
+
+Python 允许像数学一样连写比较符，**中间变量只计算一次**：
+
+```python
+x = 2
+
+if 1 < x < 3:              # 等价于 1 < x and x < 3
+    print("x 在 1 和 3 之间")   # => x 在 1 和 3 之间
+
+# 可以链式任意多个比较符
+1 < 2 < 3 < 4              # => True
+1 < 2 > 0                  # => True   等价于 1 < 2 and 2 > 0
+1 <= x <= 10               # 判断范围的常用写法
+a == b == c                # 三个值都相等
+```
+
+> ⚠️ 链式比较比手写 `and` 更安全：`1 < f() < 3` 里 `f()` 只调用一次，而 `1 < f() and f() < 3` 会调用两次。如果函数有副作用或开销大，差别就很大。
+
+### 逻辑运算与短路求值
+
+```python
+# 基本真假表
+True and False    # => False
+True or False     # => True
+not True          # => False
+not 0             # => True（0 是假，取反为真）
+```
+
+**`and` / `or` 不返回 `True`/`False`，而是返回参与运算的某个操作数本身**（这是 Python 最容易忽略的点）：
+
+```python
+# and：遇到第一个假值就返回它，否则返回最后一个
+0 and 5           # => 0     （0 是假，短路，直接返回 0）
+[] and "x"        # => []    （空列表是假，短路返回 []）
+5 and 0           # => 0     （5 真，继续算，返回 0）
+5 and 7           # => 7     （都真，返回最后一个 7）
+
+# or：遇到第一个真值就返回它，否则返回最后一个
+0 or 5            # => 5     （0 假，继续，返回 5）
+"" or "默认值"     # => '默认值'（空串假，返回后面的）
+5 or 0            # => 5     （5 真，短路返回 5）
+0 or ""           # => ''    （都假，返回最后一个）
+
+# not：一定会返回真正的 bool（True / False）
+not 5             # => False
+not 0             # => True
+```
+
+**短路求值**：`and` 左边为假就不算右边，`or` 左边为真就不算右边，避免空指针报错：
+
+```python
+user = None
+if user and user.is_active:   # user 为 None → 短路，不会访问 user.is_active，不报错
+    print("活跃用户")
+
+name = ""
+display = name or "匿名"       # => '匿名'（经典：用 or 取默认值）
+```
+
+**运算符优先级：`not` > `and` > `or`**，不确定就加括号：
+
+```python
+True or False and False        # => True（先算 and，等价于 True or (False and False)）
+(True or False) and False      # => False
+```
+
+> 用 `or` 取默认值有个坑：`x = value or default`，当 `value` 是 `0`、`""`、`False` 这类"合法但为假"的值时也会被替换成 default。要只在 `None` 时取默认，用 `x if value is None else value`（或 3.8+ 的海象运算符配合判断）。
 
 ## 真值规则
 

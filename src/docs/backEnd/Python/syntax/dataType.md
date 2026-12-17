@@ -77,7 +77,10 @@ nums.clear()              # 清空
 nums[0] = 99              # 改
 nums.index(1)             # 找下标，找不到抛 ValueError
 nums.count(2)             # 计数
-len(nums)
+len(nums)                 # => 4, 列表长度
+min(nums)                 # => 1, 最小值
+max(nums)                 # => 6, 最大值
+sum(nums)                 # => 24, 求和
 
 # 排序
 nums.sort()                       # 原地排序，返回 None
@@ -143,7 +146,7 @@ for v in user.values():      # 遍历值
 # 其他常用
 user.keys(), user.values(), user.items()
 "id" in user                 # 判断键是否存在
-len(user)
+len(user)                    # => 2, 键值对数量
 setdefault("phone", "无")    # 键不存在则设默认值并返回
 {**user, "email": "a@b.c"}   # 合并字典（后面的覆盖前面）
 ```
