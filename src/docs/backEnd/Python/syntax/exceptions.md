@@ -77,6 +77,57 @@ except FileNotFoundError as e:
 # 打印时会显示：The above exception was the direct cause of ...
 ```
 
+## assert：断言
+
+断言是一种**开发期自检**：条件为真就什么都不做，为假就抛 `AssertionError`，让程序尽早暴露问题。
+
+```python
+def divide(a, b):
+    assert b != 0, "除数不能为 0"     # 条件假时抛 AssertionError
+    return a / b
+
+divide(10, 0)
+# => AssertionError: 除数不能为 0
+```
+
+语法：`assert 条件[, 错误信息]`，错误信息可选，但强烈建议写上，否则报错时只有一行 `AssertionError` 不知道哪错了。
+
+### assert 适合做什么
+
+| 用途 | 例子 |
+| --- | --- |
+| 测试断言 | `assert result == 42`（pytest 就是靠这个） |
+| 开发期前置条件检查 | `assert isinstance(user, User)` |
+| 不变式验证 | `assert len(items) > 0, "列表不能为空"` |
+| 标记「不可能发生」的分支 | `assert False, "不该走到这里"` |
+
+### ⚠️ 两个关键注意点
+
+1. **`-O` 优化模式下 assert 会被完全移除**：用 `python -O` 运行时，所有 `assert` 语句被当成注释直接删掉，条件根本不执行。所以**绝对不能用 assert 做生产环境的校验**：
+
+   ```python
+   # ❌ 危险：-O 模式下这行消失，权限校验形同虚设
+   assert user.is_admin, "需要管理员权限"
+   delete(data)
+
+   # ✅ 正确：业务校验用 raise
+   if not user.is_admin:
+       raise PermissionError("需要管理员权限")
+   delete(data)
+   ```
+
+2. **assert 后面不要跟括号当函数用**：`assert (cond, msg)` 会被当成一个元组，元组非空永远为真，断言永远不会触发，等于白写：
+
+   ```python
+   # ❌ 错：(cond, msg) 是元组，永远为真
+   assert (1 == 2, "应该报错")
+
+   # ✅ 对：逗号分隔，不加括号
+   assert 1 == 2, "应该报错"
+   ```
+
+> 一句话：`assert` 用来抓**编程 bug**（开发期自检），`raise` 用来处理**业务异常**（运行期对用户输入的校验）。两者别混用。
+
 ## 自定义异常
 
 ```python
@@ -113,6 +164,7 @@ except ValidationError as e:
 | `FileNotFoundError` | 文件不存在 |
 | `ImportError` | 导入失败 |
 | `StopIteration` | 迭代器耗尽 |
+| `AssertionError` | `assert` 条件为假（见上文「assert：断言」） |
 
 异常都是 `BaseException` 的子类，一般只捕获 `Exception`，**不要**捕获 `BaseException`（会把 `KeyboardInterrupt`、`SystemExit` 一起吞掉）。
 

@@ -132,13 +132,31 @@ def outer():
 ## lambda：匿名函数
 
 ```python
+lambda 参数1, 参数2, ...: 函数返回的表达式
+```
+
+```python
 square = lambda x: x ** 2
 square(5)          # => 25
 
-# 主要用途：作为 key / 回调
-sorted(users, key=lambda u: u["age"])
-filter(lambda x: x > 0, nums)
+# 主要用途：作为 key / 回调传进去，不用单独 def 一个函数
+sorted(users, key=lambda u: u["age"])   # 作用：按 age 字段排序  => 新 list（排序副本，原列表不变）
+filter(lambda x: x > 0, nums)           # 作用：过滤出大于 0 的元素  => <filter object>（惰性迭代器）
+list(filter(lambda x: x > 0, nums))     # => [3, 5]  要 list() 才能看到内容
+
+list(map(lambda x: x * 2, nums))        # 作用：每个数乘 2  => [2, 4, 6, 8]
+max(users, key=lambda u: u["age"])      # 作用：找年龄最大的用户  => {'name': '李四', 'age': 30}
+
+pairs = [(1, 3), (2, 1), (3, 2)]
+sorted(pairs, key=lambda p: p[1])       # 作用：按元组第二个值升序  => [(2, 1), (3, 2), (1, 3)]
+
+from functools import reduce
+reduce(lambda acc, x: acc + x, nums)    # 作用：累加所有元素  => 10
 ```
+
+> `filter` / `map` / `zip` 返回的都是**惰性迭代器**，直接打印是 `<filter object at 0x...>`，要用 `list()` 展开；`sorted` 因为必须读完才能排序，所以直接返回 list。
+>
+> 逻辑超过一行就别用 lambda，改用 `def`，可读性更好。
 
 ## 闭包
 
@@ -160,14 +178,77 @@ c()   # => 2
 
 ## 装饰器
 
-"不修改原函数代码，给它加上额外功能"：
+装饰器的本质：**不修改原函数代码，在它外面包一层，加上额外功能**。它建立在「闭包」和「函数是对象」之上。
+
+### 第一步：最简单的装饰器
+
+先不考虑参数和返回值，只看骨架：
+
+```python
+def my_deco(func):          # ① 接收一个函数作为参数
+    def wrapper():          # ② 内层函数 = 包装后的新版本
+        print("调用前")
+        func()              # ③ 调用原函数
+        print("调用后")
+    return wrapper          # ④ 把包装后的函数返回出去
+
+@my_deco                    # 等价于：hello = my_deco(hello)
+def hello():
+    print("hello")
+
+hello()
+# 实际输出：
+# 调用前
+# hello
+# 调用后
+```
+
+`@my_deco` 这行只是语法糖，它做的事就是 `hello = my_deco(hello)` —— 把 `hello` 传进 `my_deco`，再用返回的 `wrapper` 覆盖原来的 `hello`。所以之后调用 `hello()`，实际跑的是 `wrapper()`。
+
+### 第二步：支持任意参数和返回值
+
+上面的 `wrapper` 写死了无参数、不返回值。要让它能包装**任何**函数，用 `*args, **kwargs`（含义见上文「参数」节）接住所有参数，并把原函数的返回值传出去：
+
+```python
+def my_deco(func):
+    def wrapper(*args, **kwargs):       # 接住任意参数
+        print("调用前")
+        result = func(*args, **kwargs)  # 原样转发给原函数
+        print("调用后")
+        return result                   # 把原函数的返回值传出去
+    return wrapper
+
+@my_deco
+def add(a, b):
+    return a + b
+
+add(2, 3)        # 调用前 / 调用后 / 返回 5
+```
+
+### 第三步：@wraps 保留原函数信息
+
+包装后 `add.__name__` 会变成 `wrapper`（因为 `add` 实际指向的是 `wrapper`），调试和日志会受影响。用 `functools.wraps` 把原函数的名字、docstring 等拷过来：
+
+```python
+from functools import wraps
+
+def my_deco(func):
+    @wraps(func)                 # 把 func 的名字/docstring 复制给 wrapper
+    def wrapper(*args, **kwargs):
+        ...
+    return wrapper
+```
+
+> `@wraps` 基本是装饰器的标配，不写不算错，但会丢失元信息。
+
+### 第四步：实战例子 —— 计时
 
 ```python
 import time
 from functools import wraps
 
 def timer(func):
-    @wraps(func)                    # 保留原函数名和 docstring
+    @wraps(func)
     def wrapper(*args, **kwargs):
         start = time.time()
         result = func(*args, **kwargs)
@@ -175,20 +256,22 @@ def timer(func):
         return result
     return wrapper
 
-@timer                              # 等价于 slow = timer(slow)
+@timer
 def slow():
     time.sleep(0.1)
 
-slow()
+slow()   # 输出：slow 耗时 0.1001s
 ```
 
-带参数的装饰器（三层嵌套）：
+### 带参数的装饰器（为什么是三层嵌套）
+
+普通装饰器 `@timer` 不用带自己的参数。如果想写 `@retry(times=5)` 这种带配置的装饰器，就需要**三层**：
 
 ```python
-def retry(times=3):
-    def decorator(func):
+def retry(times=3):            # 第 1 层：接收装饰器自己的参数
+    def decorator(func):       # 第 2 层：接收被装饰的函数
         @wraps(func)
-        def wrapper(*args, **kwargs):
+        def wrapper(*args, **kwargs):   # 第 3 层：真正执行的包装
             for i in range(times):
                 try:
                     return func(*args, **kwargs)
@@ -203,29 +286,19 @@ def fetch():
     ...
 ```
 
-> `@wraps` 不能省，否则 `func.__name__` 会变成 `wrapper`，调试和日志都会受影响。
+为什么三层？因为 `@retry(times=5)` 实际上是两步：
 
-## 文档字符串与类型注解
-
-```python
-def paginate(items: list, page: int = 1, size: int = 20) -> dict:
-    """
-    分页
-
-    :param items: 全量数据
-    :param page: 页码，从 1 开始
-    :param size: 每页条数
-    :return: {"total": int, "data": list}
-    """
-    total = len(items)
-    start = (page - 1) * size
-    return {"total": total, "data": items[start:start + size]}
+```
+fetch = retry(times=5)(fetch)
+        └─────┬──────┘
+        先算出一个装饰器，再用它包装 fetch
 ```
 
-```python
-help(paginate)       # 查看文档
-paginate.__doc__     # 原始字符串
-```
+- `retry(times=5)` 先执行，返回内层的 `decorator`（这一步消耗掉配置参数 `times`）
+- 然后 `decorator(fetch)` 再执行，返回 `wrapper`
+- 最终 `fetch` 指向 `wrapper`，`times=5` 被闭包记住了
+
+> 记忆口诀：**不带参数两层（接收 func + 执行），带参数三层（接收配置 + 接收 func + 执行）**。
 
 ## 函数也是对象
 

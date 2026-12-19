@@ -12,6 +12,8 @@ class User:
     # 类属性：所有实例共享
     species = "human"
 
+    # 构造方法：创建实例时自动调用
+    # 第一个参数是 self，代表实例本身
     def __init__(self, name, age):
         # 实例属性：每个实例各自一份
         self.name = name
@@ -82,6 +84,9 @@ class Animal:
     def speak(self):
         return "..."
 
+# 子类：继承父类的属性和方法，括号里是要继承的父类名
+# 子类可以重写父类的方法，也可以添加新的方法
+# 子类可以调用父类的构造方法，也可以不调用。子类没有构造方法时，会自动调用父类的构造方法。
 class Dog(Animal):
     def __init__(self, name, breed):
         super().__init__(name)          # 调用父类初始化

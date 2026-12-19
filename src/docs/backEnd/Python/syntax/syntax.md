@@ -34,6 +34,93 @@ def add(a, b):
     return a + b
 ```
 
+### docstring（文档字符串）
+
+放在**函数 / 类 / 模块的第一条语句**位置的字符串，Python 会把它存进对象的 `__doc__` 属性，供 `help()`、IDE 提示、文档生成工具读取。它和普通注释（`#`）的区别是：`#` 注释运行时会被丢弃，docstring 会保留在对象上。
+
+**关键规则：必须是第一条语句，放中间就只是普通字符串。**
+
+```python
+def add(a, b):
+    """返回两数之和"""        # ✅ 第一条语句 → 是 docstring
+    return a + b
+
+def bad(a, b):
+    x = a + b
+    """返回两数之和"""        # ❌ 不是第一条 → 只是个没用的字符串字面量
+    return x
+```
+
+**一行 vs 多行：**
+
+```python
+def hi():
+    """打个招呼"""            # 一行：简单函数够用
+
+def paginate(items, page=1):
+    """分页返回数据。
+
+    按页码截取列表，返回当前页数据。
+    长说明或要列参数时用多行。
+    """
+    ...
+```
+
+**三种主流写法风格（选一种坚持用即可）：**
+
+```python
+# ① Google 风格（最易读，推荐）
+def fetch(user_id, limit=10):
+    """按用户 ID 获取订单列表。
+
+    Args:
+        user_id: 用户 ID
+        limit: 返回条数，默认 10
+
+    Returns:
+        订单列表，查不到返回空列表
+
+    Raises:
+        ValueError: user_id 非法时
+    """
+
+# ② reST / Sphinx 风格（老式，生成文档常用）
+def fetch(user_id, limit=10):
+    """按用户 ID 获取订单列表。
+
+    :param user_id: 用户 ID
+    :param limit: 返回条数，默认 10
+    :return: 订单列表
+    :raises ValueError: user_id 非法时
+    """
+
+# ③ NumPy 风格（数据科学领域常见，最冗长）
+def fetch(user_id, limit=10):
+    """按用户 ID 获取订单列表。
+
+    Parameters
+    ----------
+    user_id : int
+        用户 ID
+    limit : int
+        返回条数，默认 10
+
+    Returns
+    -------
+    list
+        订单列表
+    """
+```
+
+**怎么查看：**
+
+```python
+help(add)          # 交互式查看带格式的文档
+add.__doc__        # 拿到原始字符串
+```
+
+> 模块顶部、类里面第一条语句也是同理——模块级 docstring 写在文件最开头，类级 docstring 写在 `class` 下第一行。
+
 ## 变量：动态类型，无需声明
 
 ```python
@@ -360,6 +447,13 @@ mapping: dict[str, int] = {"数学": 90}
 # 联合类型（3.10+）
 def find(uid: int) -> str | None:
     ...
+
+# 完整实战：参数注解 + 默认值 + 返回值注解，配合 docstring（docstring 写法见上「注释」节）
+def paginate(items: list, page: int = 1, size: int = 20) -> dict:
+    """分页返回当前页数据。"""
+    total = len(items)
+    start = (page - 1) * size
+    return {"total": total, "data": items[start:start + size]}
 ```
 
 > 注解只是给编辑器和类型检查工具（mypy、pyright）看的，运行时**不会**强制校验。
